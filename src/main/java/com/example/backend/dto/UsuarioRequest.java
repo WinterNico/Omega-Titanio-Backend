@@ -1,14 +1,14 @@
 package com.example.backend.dto;
 
 import com.example.backend.model.Rol;
+import com.example.backend.validation.RunValido;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 public record UsuarioRequest(
         @NotBlank(message = "El RUN es obligatorio")
-        @Pattern(regexp = "^[0-9]{7,8}[0-9Kk]$", message = "RUN inválido (formato: 12345678K)")
+        @RunValido
         String run,
 
         @NotBlank(message = "El nombre es obligatorio")

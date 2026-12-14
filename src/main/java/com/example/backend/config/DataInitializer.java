@@ -82,9 +82,9 @@ public class DataInitializer {
 
             // ---- Usuarios (contraseñas con BCrypt) ----
             usuarioRepo.saveAll(List.of(
-                    crearUsuario("19011022K", "Pedro", "Hacker", "pedro@duoc.cl", "admin123",
+                    crearUsuario("190110222", "Pedro", "Hacker", "pedro@duoc.cl", "admin123",
                             Rol.ADMIN, "Los Crisantemos, Edificio Norte", "Depto 603", "Cerrillos", passwordEncoder),
-                    crearUsuario("209876543", "Cliente", "Gamer", "gamer.chile@gmail.com", "gamer123",
+                    crearUsuario("20987654K", "Cliente", "Gamer", "gamer.chile@gmail.com", "gamer123",
                             Rol.CLIENTE, "Av. Pajaritos 3100", "Depto 402", "Maipú", passwordEncoder),
                     crearUsuario("111111111", "Vendedor", "Tienda", "vendedor@duoc.cl", "vende123",
                             Rol.VENDEDOR, "Av. Libertador 1000", "", "Santiago", passwordEncoder)

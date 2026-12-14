@@ -100,7 +100,7 @@ class UsuarioServiceTest {
         String hashOriginal = existente.getPassword();
         when(usuarioRepository.findById(1L)).thenReturn(Optional.of(existente));
 
-        usuarioService.actualizar(1L, request("19011022K", "pedro@duoc.cl", "", Rol.ADMIN));
+        usuarioService.actualizar(1L, request("190110222", "pedro@duoc.cl", "", Rol.ADMIN));
 
         assertEquals(hashOriginal, existente.getPassword());
     }
@@ -110,7 +110,7 @@ class UsuarioServiceTest {
         Usuario existente = usuarioExistente();
         when(usuarioRepository.findById(1L)).thenReturn(Optional.of(existente));
 
-        usuarioService.actualizar(1L, request("19011022K", "pedro@duoc.cl", "nueva1234", Rol.ADMIN));
+        usuarioService.actualizar(1L, request("190110222", "pedro@duoc.cl", "nueva1234", Rol.ADMIN));
 
         assertTrue(passwordEncoder.matches("nueva1234", existente.getPassword()));
     }
@@ -121,7 +121,7 @@ class UsuarioServiceTest {
         when(usuarioRepository.findById(1L)).thenReturn(Optional.of(existente));
         when(usuarioRepository.existsByCorreoIgnoreCaseAndIdNot("gamer.chile@gmail.com", 1L)).thenReturn(true);
 
-        UsuarioRequest req = request("19011022K", "gamer.chile@gmail.com", null, Rol.ADMIN);
+        UsuarioRequest req = request("190110222", "gamer.chile@gmail.com", null, Rol.ADMIN);
 
         assertThrows(ConflictoException.class, () -> usuarioService.actualizar(1L, req));
     }
@@ -135,7 +135,7 @@ class UsuarioServiceTest {
 
     private Usuario usuarioExistente() {
         Usuario u = new Usuario();
-        u.setRun("19011022K");
+        u.setRun("190110222");
         u.setNombre("Pedro");
         u.setApellidos("Hacker");
         u.setCorreo("pedro@duoc.cl");

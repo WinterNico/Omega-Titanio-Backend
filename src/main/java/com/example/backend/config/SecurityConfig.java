@@ -1,6 +1,7 @@
 package com.example.backend.config;
 
 import com.example.backend.dto.ErrorResponse;
+import com.example.backend.repository.UsuarioRepository;
 import com.example.backend.security.JwtAuthFilter;
 import com.example.backend.security.JwtService;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -28,10 +29,12 @@ public class SecurityConfig {
     private static final String API = "/api/v1";
 
     private final JwtService jwtService;
+    private final UsuarioRepository usuarioRepository;
     private final ObjectMapper objectMapper;
 
-    public SecurityConfig(JwtService jwtService, ObjectMapper objectMapper) {
+    public SecurityConfig(JwtService jwtService, UsuarioRepository usuarioRepository, ObjectMapper objectMapper) {
         this.jwtService = jwtService;
+        this.usuarioRepository = usuarioRepository;
         this.objectMapper = objectMapper;
     }
 
@@ -102,7 +105,7 @@ public class SecurityConfig {
                         )
                 )
                 .addFilterBefore(
-                        new JwtAuthFilter(jwtService),
+                        new JwtAuthFilter(jwtService, usuarioRepository),
                         UsernamePasswordAuthenticationFilter.class
                 )
                 .build();

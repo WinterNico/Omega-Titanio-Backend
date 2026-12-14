@@ -141,8 +141,9 @@ public class UsuarioService {
         usuario.setDepartamento(req.departamento());
     }
 
+    // Se guarda siempre igual: sin puntos ni guion y con K mayúscula (19.011.022-2 -> 190110222)
     private String normalizarRun(String run) {
-        return run.trim().toUpperCase();
+        return run.replace(".", "").replace("-", "").trim().toUpperCase();
     }
 
     private String normalizarCorreo(String correo) {

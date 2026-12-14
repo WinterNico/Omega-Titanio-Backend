@@ -56,7 +56,21 @@ GRANT ALL PRIVILEGES ON omega_titanio.* TO 'omega'@'localhost';
 
 Las tablas **no se crean a mano**: Hibernate las genera al arrancar (`ddl-auto=update`).
 
-### 3. Levantar el backend
+### 3. Configurar la clave JWT (una sola vez)
+La clave que firma los tokens **no está en el repositorio**. Sin ella el backend no arranca (a propósito).
+Copia `.env.example` como `.env` en la misma carpeta que `pom.xml` y cambia el valor por una clave propia de 32 caracteres o más:
+
+```bash
+# Windows
+copy .env.example .env
+
+# Linux / Mac
+cp .env.example .env
+```
+
+`.env` está en `.gitignore`, así que nunca se sube a GitHub. También sirve definir la variable de entorno `JWT_SECRET` en el sistema o en la configuración de ejecución del IDE.
+
+### 4. Levantar el backend
 En la carpeta del proyecto:
 
 ```bash
@@ -69,7 +83,7 @@ mvnw.cmd spring-boot:run
 
 Queda corriendo en **http://localhost:8080**. Al arrancar por primera vez, `DataInitializer` carga datos de prueba: 4 categorías, los productos del catálogo y 3 usuarios.
 
-### 4. Usuarios de prueba
+### 5. Usuarios de prueba
 
 | Rol | Correo | Contraseña |
 |---|---|---|
@@ -77,13 +91,13 @@ Queda corriendo en **http://localhost:8080**. Al arrancar por primera vez, `Data
 | vendedor | vendedor@duoc.cl | vende123 |
 | cliente | gamer.chile@gmail.com | gamer123 |
 
-### 5. Correr los tests
+### 6. Correr los tests
 
 ```bash
 mvnw.cmd test
 ```
 
-Son 24 tests: los servicios de productos, usuarios y órdenes, más el arranque de la aplicación. Usan **H2 en memoria**, así que no tocan la base MySQL.
+Son 30 tests: los servicios de productos, usuarios y órdenes, el validador del RUN, el filtro JWT y el arranque de la aplicación. Los tests usan su propia clave de prueba (`src/test/resources`). Usan **H2 en memoria**, así que no tocan la base MySQL.
 
 ### Problemas comunes
 | Síntoma | Solución |
@@ -91,6 +105,8 @@ Son 24 tests: los servicios de productos, usuarios y órdenes, más el arranque 
 | `Access denied for user 'omega'` | Falta el paso 2 (crear usuario y base) |
 | `Field 'xxx' doesn't have a default value` | La base tiene tablas de una versión anterior: borrar y volver a crear `omega_titanio` |
 | `Port 8080 already in use` | Ya hay otro backend corriendo: cerrarlo primero |
+| `Could not resolve placeholder 'JWT_SECRET'` | Falta el paso 3: crear el archivo `.env` con la clave |
+| No se puede editar un usuario antiguo ("RUN inválido") | La base tiene RUN de prueba antiguos sin dígito verificador correcto: borrar y volver a crear `omega_titanio` |
 
 ---
 
@@ -116,7 +132,7 @@ src/main/java/com/example/backend/
 |---|---|
 | `categoria` | Categorías del catálogo (nombre, slug, imagen) |
 | `producto` | Juegos: código, precio, stock, stock crítico, oferta y descuento, imágenes y tráiler. Pertenece a una categoría |
-| `usuario` | RUN, nombre, correo, contraseña (BCrypt), rol y dirección |
+| `usuario` | RUN (validado con dígito verificador, módulo 11, en `validation/RunValidator`), nombre, correo, contraseña (BCrypt), rol y dirección |
 | `boleta` | La orden de compra: número, fecha, estado (`EXITOSO`/`FALLIDO`), datos de envío y total. Pertenece a un usuario |
 | `detalle_boleta` | Cada producto de una orden, con su cantidad y el precio al momento de la compra |
 
@@ -204,10 +220,10 @@ Todos los errores responden con la misma estructura JSON:
 1. `POST /auth/login` valida el correo y compara la contraseña con BCrypt. Si está bien, entrega dos tokens:
    - **Access token** (15 min): va en cada petición como `Authorization: Bearer <token>`.
    - **Refresh token** (7 días): sirve **solo** para pedir tokens nuevos.
-2. `JwtAuthFilter` intercepta cada petición: verifica la firma y la expiración del token, comprueba que sea de tipo *access* y le informa a Spring Security quién es el usuario y qué rol tiene.
+2. `JwtAuthFilter` intercepta cada petición: verifica la firma y la expiración del token, comprueba que sea de tipo *access*, busca al usuario en la base de datos por su correo y le informa a Spring Security quién es y **el rol que tiene en la BD** (el rol nunca se toma del token). Si el admin cambia el rol o borra al usuario, se aplica desde la siguiente petición.
 3. `SecurityConfig` decide, según la ruta y el rol, si la petición pasa (ver la tabla de permisos).
 4. Cuando el access token vence, el frontend llama a `POST /auth/refresh` y recibe **un par nuevo** (rotación) sin pedir la contraseña otra vez. Un refresh token no sirve como access token, ni al revés.
-5. La API es **stateless**: el servidor no guarda sesiones. Todo viaja firmado dentro del token, con estos claims: correo, id, rol y tipo.
+5. La API es **stateless**: el servidor no guarda sesiones. El token viaja firmado con estos claims: correo, id y tipo. El rol no va en el token: se consulta en la BD en cada petición.
 
 ### Permisos por rol
 
@@ -229,7 +245,7 @@ Todos los errores responden con la misma estructura JSON:
 
 | Propiedad | Valor | Qué es |
 |---|---|---|
-| `app.jwt.secret` | variable de entorno `JWT_SECRET`, o un valor por defecto para desarrollo | Clave para firmar los tokens |
+| `app.jwt.secret` | `${JWT_SECRET}`, sin valor por defecto (archivo `.env` o variable de entorno, mínimo 32 caracteres) | Clave para firmar los tokens |
 | `app.jwt.expiration-ms` | `900000` (15 min) | Duración del access token |
 | `app.jwt.refresh-expiration-ms` | `604800000` (7 días) | Duración del refresh token |
 

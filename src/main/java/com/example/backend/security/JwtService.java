@@ -24,6 +24,11 @@ public class JwtService {
             @Value("${app.jwt.expiration-ms}") long duracionAccessMs,
             @Value("${app.jwt.refresh-expiration-ms}") long duracionRefreshMs
     ){
+        // Sin clave (o muy corta) el backend no arranca: así nunca se firma con una clave conocida
+        if (secreto == null || secreto.isBlank() || secreto.getBytes(StandardCharsets.UTF_8).length < 32) {
+            throw new IllegalStateException(
+                    "Falta la clave JWT: define JWT_SECRET (mínimo 32 caracteres) como variable de entorno o en el archivo .env");
+        }
         // Convertimos el texto secreto en una clave HMAC para firmar
         this.clave = Keys.hmacShaKeyFor(secreto.getBytes(StandardCharsets.UTF_8));
         this.duracionAccessMs = duracionAccessMs;
@@ -57,7 +62,6 @@ public class JwtService {
         return Jwts.builder()
                 .subject(usuario.getCorreo())
                 .claim("id", usuario.getId())
-                .claim("rol", usuario.getRol())
                 .claim("tipo", tipo)
                 .issuedAt(ahora)
                 .expiration(new Date(ahora.getTime() + duracionMs))
